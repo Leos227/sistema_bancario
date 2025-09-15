@@ -54,14 +54,11 @@ class Conta:
     LIMITE_SAQUE = 500
     MAX_SAQUES = 3
 
-    @log_transacao
     def __init__(self, pessoa_fisica):
 
         self.pessoa = pessoa_fisica
         self.numero_conta = str(random.randint(10000000, 99999999))
         self.saldo = 0.0
-        self.numero_saques = 0
-        self.extrato = []
         self.agencia = 13
         self.historico = Historico()
 
@@ -80,9 +77,7 @@ class Conta:
     @log_transacao
     def depositar(self, valor):
         if valor > 0:
-            self.data = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
             self.saldo += valor
-            self.extrato.append(f"Depósito: R${valor:.2f} em {self.data}")
             self.historico.adicionar_transacao(Deposito(valor))
             print(f"Depósito de R${valor:.2f} realizado com sucesso.")
         else:
@@ -90,9 +85,14 @@ class Conta:
 
     @log_transacao
     def sacar(self, valor):
+        transacoes_do_dia = self.historico.transacoes_do_dia()
+        saques_realizados = len(
+            [t for t in transacoes_do_dia if t["Tipo"] == Saque.__name__]
+        )
+
         if valor > self.LIMITE_SAQUE:
             print("Valor acima do limite de saque.")
-        elif self.numero_saques >= self.MAX_SAQUES:
+        elif saques_realizados >= self.MAX_SAQUES:
             print("Limite de saques diários atingido.")
         elif valor <= 0:
             print("Valor inválido.")
@@ -100,22 +100,18 @@ class Conta:
             print("Saldo insuficiente.")
         else:
             self.saldo -= valor
-            self.numero_saques += 1
-            self.data = datetime.now().strftime("%d-%m-%Y %H:%M:%S")
-            self.extrato.append(f"Saque: -R${valor:.2f} em {self.data}")
             self.historico.adicionar_transacao(Saque(valor))
             print(f"Saque de R${valor:.2f} realizado com sucesso!")
 
-    @log_transacao
     def exibir_saldo(self):
         return f"Saldo atual: R${self.saldo:.2f}"
 
-    @log_transacao
     def exibir_extrato(self):
         print(f"\nExtrato da conta {self.numero_conta}:")
-        if not self.extrato:
+        transacoes = list(self.historico.gerar_relatorio())
+        if not transacoes:
             print("Nenhuma movimentação registrada.")
         else:
-            for item in self.extrato:
-                print(item)
+            for transacao in transacoes:
+                print(transacao)
             print(self.exibir_saldo())

@@ -19,6 +19,29 @@ def exibir_menu():
     return input("Escolha uma opção: ").strip()
 
 
+def selecionar_conta(cliente):
+    if not cliente.contas:
+        print("Cliente não possui conta.")
+        return None
+
+    if len(cliente.contas) == 1:
+        return cliente.contas[0]
+
+    print("\nContas do cliente:")
+    for i, conta in enumerate(cliente.contas):
+        print(f"[{i+1}] Conta {conta.numero_conta}")
+
+    while True:
+        try:
+            escolha = int(input("Escolha uma conta: "))
+            if 1 <= escolha <= len(cliente.contas):
+                return cliente.contas[escolha - 1]
+            else:
+                print("Opção inválida.")
+        except ValueError:
+            print("Entrada inválida.")
+
+
 clientes = []
 
 while True:
@@ -36,32 +59,43 @@ while True:
         cpf = input("CPF do cliente: ").strip()
         cliente = next((c for c in clientes if c.cpf == cpf), None)
         if cliente:
-            conta = Conta(cliente)
-            print(f"\nConta {conta.numero_conta} criada para {cliente.nome}.\n")
+            if not cliente.contas:
+                conta = Conta(cliente)
+                print(f"\nConta {conta.numero_conta} criada para {cliente.nome}.\n")
+            else:
+                print("Cliente já possui uma conta.")
         else:
             print("Cliente não encontrado.")
 
     elif opcao == "3":
         cpf = input("CPF do cliente: ").strip()
         cliente = next((c for c in clientes if c.cpf == cpf), None)
-        if cliente and cliente.contas:
-            conta = cliente.contas[0]
-            valor_str = input("Valor para depósito: R$").replace(",", ".")
-            valor = float(valor_str)
-            conta.depositar(valor)
+        if cliente:
+            conta = selecionar_conta(cliente)
+            if conta:
+                try:
+                    valor_str = input("Valor para depósito: R$").replace(",", ".")
+                    valor = float(valor_str)
+                    conta.depositar(valor)
+                except ValueError:
+                    print("Valor inválido. A operação foi cancelada.")
         else:
-            print("Cliente ou conta não encontrado.")
+            print("Cliente não encontrado.")
 
     elif opcao == "4":
         cpf = input("CPF do cliente: ").strip()
         cliente = next((c for c in clientes if c.cpf == cpf), None)
-        if cliente and cliente.contas:
-            conta = cliente.contas[0]
-            valor_str = input("Valor para saque: R$").replace(",", ".")
-            valor = float(valor_str)
-            conta.sacar(valor)
+        if cliente:
+            conta = selecionar_conta(cliente)
+            if conta:
+                try:
+                    valor_str = input("Valor para saque: R$").replace(",", ".")
+                    valor = float(valor_str)
+                    conta.sacar(valor)
+                except ValueError:
+                    print("Valor inválido. A operação foi cancelada.")
         else:
-            print("Cliente ou conta não encontrado.")
+            print("Cliente não encontrado.")
 
     elif opcao == "5":
         if not clientes:
@@ -72,11 +106,12 @@ while True:
                 if cliente.contas:
                     for conta in cliente.contas:
                         print(
-                                f"Cliente: {cliente.nome} | "
-                                f"CPF: {cliente.cpf} | "
-                                f"Conta: {conta.numero_conta} | "
-                                f"Saldo: R${conta.saldo:.2f}"
-                                )
+                            f"Cliente: {cliente.nome} | "
+                            f"CPF: {cliente.cpf} | "
+                            f"Conta: {conta.numero_conta} | "
+                            f"Saldo: R${conta.saldo:.2f}"
+                        )
+                else:
                     print(
                         f"Cliente: {cliente.nome} | CPF: {cliente.cpf} | Sem contas cadastradas."
                     )
@@ -84,11 +119,12 @@ while True:
     elif opcao == "6":
         cpf = input("CPF do cliente: ").strip()
         cliente = next((c for c in clientes if c.cpf == cpf), None)
-        if cliente and cliente.contas:
-            conta = cliente.contas[0]
-            conta.exibir_extrato()
+        if cliente:
+            conta = selecionar_conta(cliente)
+            if conta:
+                conta.exibir_extrato()
         else:
-            print("Cliente ou conta não encontrado.")
+            print("Cliente não encontrado.")
 
     elif opcao == "7":
         print("\n=== RELATÓRIO COMPLETO DE TODAS AS CONTAS E CLIENTES ===")
